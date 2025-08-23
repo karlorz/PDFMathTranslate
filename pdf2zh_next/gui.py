@@ -363,6 +363,8 @@ def _build_translate_settings(
     formular_char_pattern = ui_inputs.get("formular_char_pattern")
     auto_enable_ocr_workaround = ui_inputs.get("auto_enable_ocr_workaround")
     only_include_translated_page = ui_inputs.get("only_include_translated_page")
+    dump_layout_analysis = ui_inputs.get("dump_layout_analysis")
+    layout_dump_dir = ui_inputs.get("layout_dump_dir")
 
     # New input for custom_system_prompt
     custom_system_prompt_input = ui_inputs.get("custom_system_prompt_input")
@@ -451,6 +453,11 @@ def _build_translate_settings(
 
     if formular_char_pattern:
         translate_settings.pdf.formular_char_pattern = formular_char_pattern
+
+    # Set layout dump options
+    translate_settings.pdf.dump_layout_analysis = dump_layout_analysis
+    if layout_dump_dir:
+        translate_settings.pdf.layout_dump_dir = layout_dump_dir
 
     assert service in TRANSLATION_ENGINE_METADATA_MAP, "UNKNOW TRANSLATION ENGINE!"
 
@@ -687,6 +694,8 @@ async def translate_file(
     formular_font_pattern,
     formular_char_pattern,
     ignore_cache,
+    dump_layout_analysis,
+    layout_dump_dir,
     state,
     ocr_workaround,
     auto_enable_ocr_workaround,
@@ -773,6 +782,8 @@ async def translate_file(
         "formular_font_pattern": formular_font_pattern,
         "formular_char_pattern": formular_char_pattern,
         "ignore_cache": ignore_cache,
+        "dump_layout_analysis": dump_layout_analysis,
+        "layout_dump_dir": layout_dump_dir,
         "ocr_workaround": ocr_workaround,
         "auto_enable_ocr_workaround": auto_enable_ocr_workaround,
         "only_include_translated_page": only_include_translated_page,
@@ -833,6 +844,8 @@ async def translate_file(
             None,
             None,
             None,
+            None,
+            gr.update(visible=False),
             gr.update(visible=False),
             gr.update(visible=False),
             gr.update(visible=False),
@@ -1273,6 +1286,20 @@ with gr.Blocks(
                     placeholder="e.g., [∫∬∭∮∯∰∇∆]",
                 )
 
+                dump_layout_analysis = gr.Checkbox(
+                    label="Export document layout analysis (JSON)",
+                    value=settings.pdf.dump_layout_analysis,
+                    interactive=True,
+                    info="Export layout analysis results for comparison with other tools like MinerU",
+                )
+
+                layout_dump_dir = gr.Textbox(
+                    label="Layout dump directory (optional)",
+                    value=settings.pdf.layout_dump_dir or "",
+                    interactive=True,
+                    placeholder="Custom directory for layout dumps (default: pdf2zh_files/{session}/layout_analysis/)",
+                )
+
                 ignore_cache = gr.Checkbox(
                     label="Ignore cache",
                     value=settings.translation.ignore_cache,
@@ -1483,6 +1510,8 @@ with gr.Blocks(
             formular_font_pattern,
             formular_char_pattern,
             ignore_cache,
+            dump_layout_analysis,
+            layout_dump_dir,
             state,
             ocr_workaround,
             auto_enable_ocr_workaround,

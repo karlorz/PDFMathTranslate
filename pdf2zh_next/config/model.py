@@ -178,6 +178,14 @@ class PDFSettings(BaseModel):
         default=False,
         description="Only include translated pages in the output PDF. Effective only when --pages is used.",
     )
+    dump_layout_analysis: bool = Field(
+        default=True,
+        description="Export document layout analysis results as JSON files for comparison with other tools",
+    )
+    layout_dump_dir: str | None = Field(
+        default=None,
+        description="Directory to save layout analysis dumps. If not specified, uses output directory",
+    )
 
 
 class SettingsModel(BaseModel):

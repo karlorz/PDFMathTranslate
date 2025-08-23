@@ -25,6 +25,8 @@ from pdf2zh_next.config.model import SettingsModel
 from pdf2zh_next.config.model import WatermarkOutputMode as PDF2ZHWatermarkMode
 from pdf2zh_next.translator import get_translator
 from pdf2zh_next.utils import asynchronize
+from pdf2zh_next.utils.layout_dumper import LayoutDumper
+from pdf2zh_next.utils.layout_capture import create_layout_capture_hook, monkey_patch_babeldoc_for_layout_capture
 
 
 # Custom exception classes for structured error handling
@@ -444,6 +446,27 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
 
         table_model = RapidOCRModel()
 
+    # Setup layout dump if enabled
+    layout_dumper = None
+    layout_capture = None
+    if settings.pdf.dump_layout_analysis:
+        # Use the same output directory as the translation results
+        if settings.pdf.layout_dump_dir:
+            dump_dir = Path(settings.pdf.layout_dump_dir)
+        else:
+            # Use the translation output directory, defaulting to same dir as input file
+            base_output_dir = Path(settings.translation.output) if settings.translation.output else file.parent
+            dump_dir = base_output_dir
+        
+        # Create layout_analysis subdirectory for dumps
+        layout_dump_path = dump_dir / "layout_analysis"
+        layout_dumper = LayoutDumper(layout_dump_path)
+        logger.info(f"Layout analysis dumps will be saved to: {layout_dumper.output_dir}")
+        
+        # Create layout capture instance and monkey patch BabelDOC
+        layout_capture = create_layout_capture_hook(layout_dumper)
+        monkey_patch_babeldoc_for_layout_capture(layout_capture)
+
     babeldoc_config = BabelDOCConfig(
         input_file=file,
         font=None,
@@ -484,6 +507,12 @@ def create_babeldoc_config(settings: SettingsModel, file: Path) -> BabelDOCConfi
         primary_font_family=settings.translation.primary_font_family,
         only_include_translated_page=settings.pdf.only_include_translated_page,
     )
+    
+    # Store layout dumper and capture in config for later use
+    if layout_dumper:
+        babeldoc_config._layout_dumper = layout_dumper
+    if layout_capture:
+        babeldoc_config._layout_capture = layout_capture
     return babeldoc_config
 
 
